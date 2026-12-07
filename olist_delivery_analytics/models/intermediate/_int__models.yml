@@ -29,10 +29,16 @@ models:
       - name: order_id
         data_tests: [unique, not_null]
       - name: is_finalized
+        description: '{{ doc("is_finalized") }}'
         data_tests: [not_null]
       - name: is_on_time
+        description: '{{ doc("is_on_time") }}'
+        data_tests: [not_null]
+      - name: is_in_full
+        description: '{{ doc("is_in_full") }}'
         data_tests: [not_null]
       - name: is_otif
+        description: '{{ doc("is_otif") }}'
         data_tests: [not_null]
       - name: delivery_delay_days
         description: Days between the promised and the actual delivery date. Positive is late, negative is early. Null when not delivered.

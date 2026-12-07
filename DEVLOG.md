@@ -34,3 +34,16 @@
 **Decisions**
 - Deliveries before purchase are a warning, not an error: the source is public and cannot be fixed, so the count is documented instead.
 - Unit tests run in development and CI, not in production runs (`--exclude-resource-type unit_test`): the logic does not change between runs.
+
+## Stage 6: documentation and lineage
+
+**What changed**
+- Every column of the marts has a description: coverage went from 28.8% to 100% (scripts/check_docs_coverage.py).
+- Doc blocks for columns repeated across models and for the OTIF rule, written once and reused.
+- Landing page with where to start, and the Streamlit dashboard as an exposure at the end of the lineage.
+- Static dbt docs published on GitHub Pages.
+
+**Decisions**
+- 100% column coverage is required for marts only: they are the layer people consume. Staging and intermediate document the model and the columns that carry a rule.
+- The exposure depends on fct_orders, which is what the dashboard reads today. It moves to the OTIF mart in stage 8.
+- Docs are generated locally for now: `dbt docs generate` needs a database connection, which only exists in CI from stage 7.

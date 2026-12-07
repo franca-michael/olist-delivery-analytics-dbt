@@ -1,0 +1,14 @@
+version: 2
+
+exposures:
+  - name: otif_dashboard
+    label: OTIF dashboard
+    type: dashboard
+    maturity: low
+    description: >
+      Streamlit dashboard (src/dashboard.py) with orders and delivery performance by state.
+      Run locally with `poetry run streamlit run src/dashboard.py`.
+    owner:
+      name: Michael Franca
+    depends_on:
+      - ref('fct_orders')

@@ -7,30 +7,72 @@ models:
       - name: date_day
         description: Primary key.
         data_tests: [unique, not_null]
+      - name: year_number
+        description: Calendar year.
+      - name: quarter_number
+        description: Quarter of the year, 1 to 4.
+      - name: month_number
+        description: Month of the year, 1 to 12.
+      - name: month_start_date
+        description: First day of the month. Use it to group by month.
+      - name: day_of_week_number
+        description: Day of the week, 0 (Sunday) to 6 (Saturday).
+
   - name: dim_sellers
     description: One row per seller.
     columns:
       - name: seller_id
         description: Primary key.
         data_tests: [unique, not_null]
+      - name: seller_zip_code_prefix
+        description: First 5 digits of the seller zip code.
+      - name: seller_city
+        description: Seller city, lowercase as in the source.
+      - name: seller_state
+        description: Seller state (UF), two letters.
+
   - name: dim_products
     description: One row per product, with the category in Portuguese and English.
     columns:
       - name: product_id
         description: Primary key.
         data_tests: [unique, not_null]
+      - name: product_category_name
+        description: Category name in Portuguese, as in the source.
       - name: product_category_name_english
         description: English category name. Falls back to the Portuguese name when the source has no translation.
+      - name: product_weight_g
+        description: Weight in grams.
+      - name: product_length_cm
+        description: Length in centimeters.
+      - name: product_height_cm
+        description: Height in centimeters.
+      - name: product_width_cm
+        description: Width in centimeters.
+      - name: product_photos_qty
+        description: Number of photos in the product listing.
+
   - name: dim_customers
     description: >
       One row per real customer (customer_unique_id). Location from the most recent order;
       first and last purchase and number of orders.
     columns:
       - name: customer_unique_id
-        description: Primary key.
+        description: Primary key. {{ doc("customer_unique_id") }}
         data_tests: [unique, not_null]
+      - name: customer_zip_code_prefix
+        description: Zip code prefix of the most recent order.
+      - name: customer_city
+        description: City of the most recent order.
+      - name: customer_state
+        description: State (UF) of the most recent order.
+      - name: first_order_at
+        description: Timestamp of the first purchase.
+      - name: last_order_at
+        description: Timestamp of the most recent purchase.
       - name: orders_count
         description: Number of orders placed by the customer.
+
   - name: fct_orders
     description: >
       One row per order. Lifecycle dates from the order, item, payment and review
@@ -42,34 +84,57 @@ models:
             compare_model: ref('stg_olist__orders')
     columns:
       - name: order_id
-        description: Primary key.
+        description: Primary key. {{ doc("order_id") }}
         data_tests: [unique, not_null]
       - name: customer_unique_id
-        description: The real customer. Foreign key to dim_customers.
+        description: '{{ doc("customer_unique_id") }} Foreign key to dim_customers.'
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_customers')
                 field: customer_unique_id
+      - name: order_status
+        description: Status in the source (delivered, shipped, canceled, unavailable and others).
+      - name: delivery_zip_code_prefix
+        description: Zip code prefix of the delivery address of this order.
+      - name: delivery_city
+        description: City of the delivery address of this order.
       - name: delivery_state
         description: >
           State of the delivery address of this order. Kept on the fact on purpose:
           dim_customers holds only the latest address, and a customer can order to different places.
+      - name: purchased_at
+        description: Timestamp of the purchase.
       - name: purchase_date
-        description: Purchase date. Foreign key to dim_date.
+        description: '{{ doc("purchase_date") }}'
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_day
+      - name: approved_at
+        description: Timestamp of the payment approval.
+      - name: shipped_at
+        description: Timestamp of the handover to the carrier.
+      - name: delivered_at
+        description: Timestamp of the delivery to the customer. Null when not delivered.
+      - name: estimated_delivery_at
+        description: Delivery date promised to the customer at purchase. The OTIF deadline.
       - name: items_count
         description: Number of items in the order. 0 for orders without items in the source.
+      - name: sellers_count
+        description: Number of distinct sellers in the order.
+      - name: items_value
+        description: Sum of item prices, in BRL.
+      - name: freight_value
+        description: Sum of freight, in BRL.
       - name: payment_value
         description: Total paid for the order, all payment methods, in BRL.
       - name: review_score
         description: Score of the latest review (1 to 5). Null when the order has no review.
+
   - name: fct_order_items
     description: One row per item within an order.
     data_tests:
@@ -81,36 +146,52 @@ models:
         description: Primary key. Surrogate key from order_id + order_item_id.
         data_tests: [unique, not_null]
       - name: order_id
+        description: '{{ doc("order_id") }} Foreign key to fct_orders.'
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('fct_orders')
                 field: order_id
+      - name: order_item_id
+        description: Sequence of the item within the order, starting at 1.
       - name: product_id
+        description: '{{ doc("product_id") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_products')
                 field: product_id
       - name: seller_id
+        description: '{{ doc("seller_id") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_sellers')
                 field: seller_id
+      - name: purchase_date
+        description: '{{ doc("purchase_date") }}'
+      - name: shipping_limit_at
+        description: Deadline for the seller to hand the item to the carrier.
+      - name: price
+        description: Item price, in BRL.
+      - name: freight_value
+        description: Freight of the item, in BRL.
+
   - name: mart_otif_by_seller_month
-    description: >
-      One row per seller and reference month. OTIF of finalized orders, where the reference month
-      is the month of the promised delivery date (the promise that fell due in the period).
-      An order with items from two sellers counts once for each of them. Finalized orders without
-      items cannot be attributed to a seller and are not in this mart.
+    description: |
+      One row per seller and reference month. An order with items from two sellers counts once
+      for each of them. Finalized orders without items cannot be attributed to a seller and are
+      not in this mart.
+
+      {{ doc("otif_rule") }}
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [seller_id, reference_month]
     columns:
       - name: seller_id
+        description: '{{ doc("seller_id") }}'
         data_tests:
           - not_null
           - relationships:
@@ -122,6 +203,12 @@ models:
         data_tests: [not_null]
       - name: orders_finalized
         description: Denominator. Finalized orders of the seller in the month.
+      - name: orders_on_time
+        description: Finalized orders delivered on time.
+      - name: orders_in_full
+        description: Finalized orders delivered in full.
+      - name: orders_otif
+        description: Numerator. Finalized orders delivered on time and in full.
       - name: otif_pct
         description: Share of finalized orders delivered on time and in full, from 0 to 100.
         data_tests:

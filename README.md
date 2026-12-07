@@ -4,6 +4,8 @@ Projeto de Analytics Engineering com o dataset público da Olist (e-commerce bra
 O objetivo é medir a **performance de entrega (OTIF: On Time In Full)** por vendedor, estado e mês,
 com modelagem dimensional em dbt, testes, documentação e CI.
 
+📖 **Documentação e linhagem:** [franca-michael.github.io/olist-delivery-analytics-dbt](https://franca-michael.github.io/olist-delivery-analytics-dbt/)
+
 ## Arquitetura atual
 
 ```mermaid
@@ -100,8 +102,8 @@ Pré-requisitos: Docker Desktop, Python 3.12 (o dbt ainda não suporta versões 
 | Modelo dimensional: fct_orders, fct_order_items e 4 dimensões, com grão documentado | Pronto |
 | Regra de OTIF documentada e OTIF por vendedor e mês | Pronto |
 | Testes genéricos, singulares, unitários e freshness da fonte | Pronto |
-| dbt docs publicado | Próxima etapa |
-| CI no GitHub Actions | Planejado |
+| dbt docs publicado, com todas as colunas dos marts documentadas e linhagem até o dashboard | Pronto |
+| CI no GitHub Actions | Próxima etapa |
 
 O planejamento completo está nas [issues do milestone v1.0](https://github.com/franca-michael/olist-delivery-analytics-dbt/milestones).
 

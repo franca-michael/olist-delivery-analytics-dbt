@@ -1,11 +1,13 @@
+import argparse
 import os
+
 import pandas as pd
 from db_connection import get_oltp_engine
 
-def load_csv_to_postgres():
-    """Lê todos os ficheiros CSV da pasta raw e envia-os para a base de dados OLTP."""
-    
-    data_dir = "data/raw"
+
+def load_csv_to_postgres(data_dir: str = "data/raw"):
+    """Lê todos os ficheiros CSV da pasta indicada e envia-os para a base de dados OLTP."""
+
     engine = get_oltp_engine()
 
     for filename in os.listdir(data_dir):
@@ -20,4 +22,8 @@ def load_csv_to_postgres():
             print(f"Tabela '{table_name}' carregada com {len(df)} linhas!")
 
 if __name__ == "__main__":
-    load_csv_to_postgres()
+    parser = argparse.ArgumentParser(description="Carrega os CSVs da Olist no banco OLTP.")
+    # padrão: o dataset completo. No CI: --data-dir ci/sample
+    parser.add_argument("--data-dir", default="data/raw", help="pasta com os CSVs")
+    args = parser.parse_args()
+    load_csv_to_postgres(args.data_dir)

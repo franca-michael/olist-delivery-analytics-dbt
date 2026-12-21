@@ -16,7 +16,7 @@ ranked as (
         review_created_at,
         row_number() over (
             partition by order_id
-            order by review_created_at desc, review_answered_at desc, review_id
+            order by review_created_at desc, review_answered_at desc, review_id asc
         ) as review_rank
 
     from reviews

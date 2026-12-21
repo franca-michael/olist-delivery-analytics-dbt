@@ -39,7 +39,7 @@ latest_location as (
         customer_state,
         row_number() over (
             partition by customer_unique_id
-            order by purchased_at desc, order_id
+            order by purchased_at desc, order_id asc
         ) as location_rank
 
     from customer_orders
@@ -50,9 +50,9 @@ order_summary as (
 
     select
         customer_unique_id,
-        min(purchased_at)           as first_order_at,
-        max(purchased_at)           as last_order_at,
-        count(distinct order_id)    as orders_count
+        min(purchased_at) as first_order_at,
+        max(purchased_at) as last_order_at,
+        count(distinct order_id) as orders_count
 
     from customer_orders
     group by customer_unique_id
@@ -72,8 +72,9 @@ final as (
 
     from order_summary
     inner join latest_location
-        on order_summary.customer_unique_id = latest_location.customer_unique_id
-        and latest_location.location_rank = 1
+        on
+            order_summary.customer_unique_id = latest_location.customer_unique_id
+            and latest_location.location_rank = 1
 
 )
 

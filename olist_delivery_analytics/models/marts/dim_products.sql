@@ -21,7 +21,7 @@ final as (
         coalesce(
             translation.product_category_name_english,
             products.product_category_name
-        )                                   as product_category_name_english,
+        ) as product_category_name_english,
         products.product_weight_g,
         products.product_length_cm,
         products.product_height_cm,

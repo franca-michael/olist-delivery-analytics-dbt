@@ -20,7 +20,7 @@ final as (
         order_items.order_item_id,
         order_items.product_id,
         order_items.seller_id,
-        cast(orders.purchased_at as date)   as purchase_date,
+        cast(orders.purchased_at as date) as purchase_date,
         order_items.shipping_limit_at,
         order_items.price,
         order_items.freight_value

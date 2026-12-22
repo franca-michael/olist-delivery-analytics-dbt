@@ -25,7 +25,7 @@ source_pairs as (
 )
 
 select
-    mart.total_orders         as mart_total,
+    mart.total_orders as mart_total,
     source_pairs.total_orders as source_total
 
 from mart

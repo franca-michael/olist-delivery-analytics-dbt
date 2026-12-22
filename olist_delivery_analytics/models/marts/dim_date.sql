@@ -14,13 +14,13 @@ date_spine as (
 final as (
 
     select
-        cast(date_day as date)                                  as date_day,
-        cast(extract(year from date_day) as integer)            as year_number,
-        cast(extract(quarter from date_day) as integer)         as quarter_number,
-        cast(extract(month from date_day) as integer)           as month_number,
+        cast(date_day as date) as date_day,
+        cast(extract(year from date_day) as integer) as year_number,
+        cast(extract(quarter from date_day) as integer) as quarter_number,
+        cast(extract(month from date_day) as integer) as month_number,
         cast({{ dbt.date_trunc('month', 'date_day') }} as date) as month_start_date,
         -- 0 = domingo ... 6 = sábado (padrão do Postgres; revisar no BigQuery, etapa 9)
-        cast(extract(dow from date_day) as integer)             as day_of_week_number
+        cast(extract(dow from date_day) as integer) as day_of_week_number
 
     from date_spine
 

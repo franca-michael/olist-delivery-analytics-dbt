@@ -1,0 +1,126 @@
+name: dbt CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# um push novo no mesmo PR cancela a execução anterior, que já ficou velha
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dbt-build:
+    name: dbt build
+    runs-on: ubuntu-latest
+
+    # os mesmos dois bancos do docker-compose.yml, nas mesmas portas
+    services:
+      postgres_oltp:
+        image: postgres:15
+        env:
+          POSTGRES_USER: oltp_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: ecommerce_oltp
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      postgres_olap:
+        image: postgres:15
+        env:
+          POSTGRES_USER: olap_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: data_warehouse
+        ports: ["5435:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # as mesmas variáveis do .env, que o db_connection.py e o profiles.yml já leem
+    env:
+      OLTP_USER: oltp_user
+      OLTP_PASSWORD: ci_password
+      OLTP_DB: ecommerce_oltp
+      OLAP_USER: olap_user
+      OLAP_PASSWORD: ci_password
+      OLAP_DB: data_warehouse
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Poetry
+        run: pipx install poetry
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: poetry
+
+      - name: Install dependencies
+        run: poetry install --no-interaction
+
+      - name: Load sample into OLTP
+        run: poetry run python src/load_olist_data.py --data-dir ci/sample
+
+      - name: Extract and load into raw
+        run: poetry run python src/el_pipeline.py
+
+      - name: dbt deps
+        working-directory: olist_delivery_analytics
+        run: poetry run dbt deps
+
+      - name: Lint SQL
+        working-directory: olist_delivery_analytics
+        run: poetry run sqlfluff lint models tests analyses --format github-annotation-native
+
+      - name: Source freshness
+        working-directory: olist_delivery_analytics
+        run: poetry run dbt source freshness
+
+      - name: dbt build
+        working-directory: olist_delivery_analytics
+        run: poetry run dbt build
+
+      - name: Generate docs
+        working-directory: olist_delivery_analytics
+        run: poetry run dbt docs generate --static
+
+      - name: Docs coverage of the marts
+        run: poetry run python scripts/check_docs_coverage.py --layer marts --fail-under 100
+
+      # daqui para baixo, só no merge para a main: prepara o site para publicar
+      - name: Prepare docs site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir site
+          cp olist_delivery_analytics/target/static_index.html site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  publish-docs:
+    name: Publish dbt docs
+    needs: dbt-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

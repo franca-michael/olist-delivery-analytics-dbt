@@ -47,3 +47,17 @@
 - 100% column coverage is required for marts only: they are the layer people consume. Staging and intermediate document the model and the columns that carry a rule.
 - The exposure depends on fct_orders, which is what the dashboard reads today. It moves to the OTIF mart in stage 8.
 - Docs are generated locally for now: `dbt docs generate` needs a database connection, which only exists in CI from stage 7.
+
+## Stage 7: CI
+
+**What changed**
+- GitHub Actions runs on every PR: SQL lint, source freshness, dbt build and 100% docs coverage of the marts.
+- CI runs the real ingestion path (CSV → OLTP → raw) on a versioned sample of 500 orders.
+- dbt docs are generated and published to GitHub Pages on every merge to main.
+- main is protected: merge only with a green check.
+
+**Decisions**
+- The sample keeps referential integrity and always includes the OTIF edge cases (every non-delivered status, delivered without a date), with a fixed seed so it is reproducible.
+- One space before `as` instead of aligned aliases: alignment does not work with dbt macros, because the linter reads the compiled SQL.
+- ST06 (simple columns before calculated ones) is disabled: columns in the facts are grouped by subject, which reads better for consumers.
+- Lint runs before the build, so a style error fails in seconds.

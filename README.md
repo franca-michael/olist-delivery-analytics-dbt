@@ -1,5 +1,9 @@
 # Olist Delivery Analytics (dbt) · em construção
 
+[![dbt CI](https://github.com/franca-michael/olist-delivery-analytics-dbt/actions/workflows/ci.yml/badge.svg)](https://github.com/franca-michael/olist-delivery-analytics-dbt/actions/workflows/ci.yml)
+
+
+
 Projeto de Analytics Engineering com o dataset público da Olist (e-commerce brasileiro).
 O objetivo é medir a **performance de entrega (OTIF: On Time In Full)** por vendedor, estado e mês,
 com modelagem dimensional em dbt, testes, documentação e CI.
@@ -64,6 +68,7 @@ Pré-requisitos: Docker Desktop, Python 3.12 (o dbt ainda não suporta versões 
    cp .env.example .env        # ajuste as senhas se quiser
    ```
 2. **Baixar os dados**: baixe o dataset [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) e extraia os CSVs em `data/raw/`.
+   Para um teste rápido, pule este passo e use a amostra versionada de 500 pedidos: no passo 5, rode `poetry run python src/load_olist_data.py --data-dir ci/sample`.
 3. **Subir os bancos**
    ```bash
    docker compose up -d
@@ -103,11 +108,7 @@ Pré-requisitos: Docker Desktop, Python 3.12 (o dbt ainda não suporta versões 
 | Regra de OTIF documentada e OTIF por vendedor e mês | Pronto |
 | Testes genéricos, singulares, unitários e freshness da fonte | Pronto |
 | dbt docs publicado, com todas as colunas dos marts documentadas e linhagem até o dashboard | Pronto |
-| CI no GitHub Actions | Próxima etapa |
+| CI no GitHub Actions: lint, freshness, build e cobertura de docs a cada PR; docs publicado a cada merge | Pronto |
+| Dashboard de OTIF lendo o mart | Próxima etapa |
 
 O planejamento completo está nas [issues do milestone v1.0](https://github.com/franca-michael/olist-delivery-analytics-dbt/milestones).
-
-
-Testes
-Nenhuma entrega anterior à compra no dado real
-0 pedidos com entrega antes da compra

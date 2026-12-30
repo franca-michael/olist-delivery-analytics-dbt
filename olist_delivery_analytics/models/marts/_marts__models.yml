@@ -134,6 +134,22 @@ models:
         description: Total paid for the order, all payment methods, in BRL.
       - name: review_score
         description: Score of the latest review (1 to 5). Null when the order has no review.
+      - name: is_finalized
+        description: '{{ doc("is_finalized") }}'
+        data_tests: [not_null]
+      - name: is_on_time
+        description: '{{ doc("is_on_time") }}'
+        data_tests: [not_null]
+      - name: is_in_full
+        description: '{{ doc("is_in_full") }}'
+        data_tests: [not_null]
+      - name: is_otif
+        description: '{{ doc("is_otif") }}'
+        data_tests: [not_null]
+      - name: delivery_delay_days
+        description: >
+          Days between the promised date and the delivery. Positive = late, negative = early.
+          Null when the order was not delivered.
 
   - name: fct_order_items
     description: One row per item within an order.

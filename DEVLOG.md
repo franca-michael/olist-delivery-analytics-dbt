@@ -61,3 +61,19 @@
 - One space before `as` instead of aligned aliases: alignment does not work with dbt macros, because the linter reads the compiled SQL.
 - ST06 (simple columns before calculated ones) is disabled: columns in the facts are grouped by subject, which reads better for consumers.
 - Lint runs before the build, so a style error fails in seconds.
+
+## Stage 8: Dashboard
+
+**What changed**
+- New Streamlit dashboard with a dark theme: KPI cards with monthly trend, outcome of finalized orders by month, an OTIF bridge (from finalized orders to OTIF), purchase heatmap, OTIF by state and the sellers with the lowest OTIF.
+- Filters by period (6, 12, 24 months or all) and delivery state; KPIs compare with the previous period of the same length.
+- The OTIF flags (`is_finalized`, `is_on_time`, `is_in_full`, `is_otif`, `delivery_delay_days`) are now columns of `fct_orders`, documented and tested.
+- The code is split in three modules: data (`dashboard_data.py`), charts (`dashboard_charts.py`) and layout (`dashboard.py`).
+- The exposure now lists the three marts the dashboard reads.
+
+**Decisions**
+- No business rule in the BI layer: the dashboard only filters and aggregates the flags calculated in dbt. If the OTIF rule changes, it changes in one place.
+- The reference month is the promised month, the same one used in the OTIF mart.
+- The last months are cut when their volume is below 30% of the median: their promises fall after the end of the data, so they would show a false drop.
+- Sellers and states need a minimum number of finalized orders (10 and 30) so one late order does not put a small seller at the top of the list.
+

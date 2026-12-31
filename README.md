@@ -6,6 +6,8 @@
 
 An analytics engineering project that measures how often a marketplace keeps its delivery promise (**OTIF: On Time In Full**), by seller, state and month, using the public Olist e-commerce dataset.
 
+![OTIF dashboard](assets/dashboard.png)
+
 ## Key results
 
 - **OTIF is above 91%** for finalized orders in 2017 (93.0%) and 2018 (91.4%).
@@ -23,7 +25,7 @@ flowchart LR
     CSV["Olist CSVs<br/>(Kaggle)"] --> OLTP["Postgres OLTP<br/>(simulates the source system)"]
     OLTP -->|"Python EL in batches"| RAW["Postgres OLAP<br/>raw schema"]
     RAW -->|dbt| STG[staging] --> INT[intermediate] --> MARTS["marts<br/>facts, dimensions, OTIF"]
-    MARTS --> DASH["Streamlit<br/>(initial dashboard)"]
+    MARTS --> DASH["Streamlit<br/>OTIF dashboard"]
     MARTS --> DOCS["dbt docs<br/>GitHub Pages"]
     SAMPLE["500-order sample"] -.->|"every PR"| CI["GitHub Actions<br/>lint, build, tests, docs coverage"]
 ```
@@ -130,7 +132,6 @@ Prerequisites: Docker Desktop, Python 3.12 (dbt does not support newer versions 
 
 ## What's next
 
-- Rebuild the dashboard on top of `mart_otif_by_seller_month`, with no business logic in the BI layer.
 - Turn `fct_order_items` into an incremental model.
 - Track seller history with a snapshot (slowly changing dimension).
 - An AI agent that answers business questions using the documented marts and the dbt manifest.

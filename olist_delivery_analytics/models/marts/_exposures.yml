@@ -4,11 +4,15 @@ exposures:
   - name: otif_dashboard
     label: OTIF dashboard
     type: dashboard
-    maturity: low
+    maturity: medium
     description: >
-      Streamlit dashboard (src/dashboard.py) with orders and delivery performance by state.
+      Streamlit dashboard (src/dashboard.py) with OTIF KPIs, monthly trend, the OTIF bridge,
+      purchase heatmap, OTIF by state and the sellers with the lowest OTIF.
+      It only reads the marts: every business rule lives in dbt.
       Run locally with `poetry run streamlit run src/dashboard.py`.
     owner:
       name: Michael Franca
     depends_on:
       - ref('fct_orders')
+      - ref('mart_otif_by_seller_month')
+      - ref('dim_sellers')

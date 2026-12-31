@@ -30,6 +30,12 @@ reviews as (
 
 ),
 
+delivery as (
+
+    select * from {{ ref('int_orders__delivery_status') }}
+
+),
+
 final as (
 
     select
@@ -57,7 +63,14 @@ final as (
         coalesce(payments.payment_value, 0) as payment_value,
 
         -- sem avaliação continua nulo: 0 seria uma nota
-        reviews.review_score
+        reviews.review_score,
+
+        -- flags de OTIF no grão do pedido, para quem consome (dashboard) não refazer a regra
+        delivery.is_finalized,
+        delivery.is_on_time,
+        delivery.is_in_full,
+        delivery.is_otif,
+        delivery.delivery_delay_days
 
     -- sempre a partir do grão do fato (pedido), com left join, para não perder pedidos
     from orders
@@ -69,6 +82,8 @@ final as (
         on orders.order_id = payments.order_id
     left join reviews
         on orders.order_id = reviews.order_id
+    left join delivery
+        on orders.order_id = delivery.order_id
 
 )
 
